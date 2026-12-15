@@ -10,4 +10,4 @@ Technisch: DLL `pc2_train_mod.dll` (Quellordner `pc2_train_mod/`).
 **Build Release-ZIP:** `pc2_train_mod\pack_release.bat` → `release\PizzaConn2-MOD_v1.0.0.zip`  
 **GitHub Release-Text:** `release\GITHUB_RELEASE_v1.0.0.md`
 
-Deutsche Beschreibung: `D:\PIZZA MOD\MOD BESCHREIBUNG.txt`
+Deutsche Beschreibung: [`release/MOD_BESCHREIBUNG.txt`](release/MOD_BESCHREIBUNG.txt) · Lizenz: [MIT](LICENSE)

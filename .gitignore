@@ -1,8 +1,13 @@
 # Handbuch-PDF (lokal in artefakte/; Auszug: handbuch-extract-personal.md)
 artefakte/pizza-connection-2-handbuch.pdf
 
-# Spiel / Laufzeit
+# Spiel / Laufzeit (GOG-Ordner — nicht ins Mod-Repo)
 /fastfood2.exe
+EULA.txt
+unins000.*
+goggame-*
+*.ldf
+texture.dat
 *.sav
 Save/
 batch_log.txt

@@ -33,6 +33,10 @@ Probleme
 - F8/F9 ohne Wirkung → mod_status.txt lesen; ggf. Spiel neu starten + injizieren.
 - F9 UI hakt → Speisekarte der Filiale einmal öffnen, erneut F9.
 
+Download-Updates
+----------------
+https://github.com/Spielhecksler/pc2-train-mod/releases
+
 Support / Version
 -----------------
 Siehe README.txt. Log bei Fehlern: batch_log.txt im Spieleordner.
