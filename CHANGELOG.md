@@ -1,5 +1,24 @@
 # Changelog — PC2 Train Mod
 
+## Release v1.0.3 (2025-12-16)
+
+- Paket: `release/PizzaConn2-MOD_v1.0.3.zip` — DLL **`v2025-12-16i`** (Speed TLS, F9 MA, F8 Branch).
+
+## 2025-12-16 (Speed TLS — alle Spielzeiten)
+
+- **Speed 1–4:** QPC/`timeGetTime` **pro Thread** (TLS), nicht eine globale Fake-Uhr — Sim-Tick-Paare bleiben korrekt.
+- Zusätzlich **`WaitForSingleObject`** + alle **`Sleep`**-Wartezeiten skaliert (Factor 1–4).
+- Marker **`v2025-12-16i`** (`mod_status`: `Sleep=1 QPC=1 TGT=1 WFSO=1; tls-time`).
+
+## 2025-12-16 (F8-Branch + Speed Sync)
+
+- **F8/F7:** Filiale über `BranchForGameplay` (`company+0x148`), nicht `game+0x9c`-UI-Zweig; `staffCount`-Guard.
+
+## 2025-12-16 (F9 im Personal-Tab)
+
+- **F9** auf MA-/Personal-Tab: Preise nur RAM; **kein** `CityBuildingListPage_Update` (verhindert Grafik-Müll im Dienstplan).
+- Stattdessen **Personal-UI-Refresh** über Sleep-Hook; Marker **`v2025-12-16f`**.
+
 ## 2025-12-16 (Speed ohne Catch-up-Freeze)
 
 - QPC/`timeGetTime`: **inkrementell** pro Aufruf, **kein Rebase** bei Speed-Wechsel (verhindert 20–60s Sim-Nachholstau / eingefrorene Grafik).

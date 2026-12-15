@@ -1,5 +1,5 @@
 ================================================================================
-  Pizza Connection 2 — PizzaConn2-MOD  v1.0.0
+  Pizza Connection 2 — PizzaConn2-MOD  v1.0.3
 ================================================================================
 
 Kurzbeschreibung
@@ -46,4 +46,4 @@ Getestet mit einer bestimmten fastfood2.exe-Version; andere Builds können
 inkompatibel sein. Nur die Mod-Dateien verteilen — nie fastfood2.exe mitliefern.
 
 
-Technik-Stand: F8-Log „v2025-12-15b“ (Dezember 2025).
+Technik-Stand: DLL „v2025-12-16i“, F8-Log „v2025-12-16i“ (Dezember 2025).

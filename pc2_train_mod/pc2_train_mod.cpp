@@ -16,22 +16,40 @@ static int g_speed = 1;
 typedef DWORD(WINAPI* SleepFn)(DWORD);
 typedef BOOL(WINAPI* QueryPerformanceCounterFn)(LARGE_INTEGER*);
 typedef DWORD(WINAPI* TimeGetTimeFn)();
+typedef DWORD(WINAPI* WaitForSingleObjectFn)(HANDLE, DWORD);
 static SleepFn g_originalSleep = nullptr;
 static QueryPerformanceCounterFn g_originalQpc = nullptr;
 static TimeGetTimeFn g_originalTimeGetTime = nullptr;
+static WaitForSingleObjectFn g_originalWaitForSingleObject = nullptr;
 static LONGLONG g_qpcFreq = 0;
-static LONGLONG g_lastQpcReal = 0;
-static LONGLONG g_lastQpcFake = 0;
-static bool g_qpcTrackInit = false;
-static DWORD g_lastTgtReal = 0;
-static DWORD g_lastTgtFake = 0;
-static bool g_tgtTrackInit = false;
+
+// Pro Thread: Sim misst QPC/timeGetTime oft als Paar — globale Fake-Uhr bricht Kalender bei
+// Parallel-Threads (Render + Sim).
+struct ThreadTimeTrack {
+    LONGLONG qpcLastReal = 0;
+    LONGLONG qpcFake = 0;
+    bool qpcInit = false;
+    DWORD tgtLastReal = 0;
+    DWORD tgtFake = 0;
+    bool tgtInit = false;
+};
+#ifdef __GNUC__
+static __thread ThreadTimeTrack t_timeTrack;
+#else
+static __declspec(thread) ThreadTimeTrack t_timeTrack;
+#endif
 
 static void EnsureQpcFreq() {
     if (g_qpcFreq) return;
     LARGE_INTEGER f{};
     if (QueryPerformanceFrequency(&f) && f.QuadPart > 0) g_qpcFreq = f.QuadPart;
     else g_qpcFreq = 1000000;
+}
+
+static DWORD ScaleWaitMs(DWORD ms) {
+    if (g_speed <= 1 || ms == 0 || ms == INFINITE) return ms;
+    DWORD scaled = ms / (DWORD)g_speed;
+    return scaled ? scaled : 1;
 }
 
 static void SetSimSpeed(int speed) {
@@ -69,12 +87,15 @@ static void RunBatchUpgrade();
 static DWORD WINAPI HookedSleep(DWORD ms) {
     if (InterlockedExchange(&g_pendingPersonnelUiRefresh, 0) == 1)
         RefreshPersonnelUiForCurrentEmployee();
-    if (g_originalSleep && g_speed > 1 && ms >= 10) {
-        DWORD scaled = ms / (DWORD)g_speed;
-        ms = scaled ? scaled : 1;
-    }
+    ms = ScaleWaitMs(ms);
     if (g_originalSleep) return g_originalSleep(ms);
     return ms;
+}
+
+static DWORD WINAPI HookedWaitForSingleObject(HANDLE handle, DWORD ms) {
+    ms = ScaleWaitMs(ms);
+    if (g_originalWaitForSingleObject) return g_originalWaitForSingleObject(handle, ms);
+    return WAIT_FAILED;
 }
 
 static BOOL WINAPI HookedQueryPerformanceCounter(LARGE_INTEGER* counter) {
@@ -83,17 +104,20 @@ static BOOL WINAPI HookedQueryPerformanceCounter(LARGE_INTEGER* counter) {
     if (!ok) return ok;
 
     EnsureQpcFreq();
+    ThreadTimeTrack& tr = t_timeTrack;
     const LONGLONG real = counter->QuadPart;
-    if (!g_qpcTrackInit) {
-        g_qpcTrackInit = true;
-        g_lastQpcReal = g_lastQpcFake = real;
+    if (!tr.qpcInit) {
+        tr.qpcInit = true;
+        tr.qpcLastReal = real;
+        tr.qpcFake = real;
         counter->QuadPart = real;
         return ok;
     }
 
-    LONGLONG d = real - g_lastQpcReal;
+    LONGLONG d = real - tr.qpcLastReal;
     if (d < 0) {
-        g_lastQpcReal = g_lastQpcFake = real;
+        tr.qpcLastReal = real;
+        tr.qpcFake = real;
         counter->QuadPart = real;
         return ok;
     }
@@ -101,35 +125,38 @@ static BOOL WINAPI HookedQueryPerformanceCounter(LARGE_INTEGER* counter) {
     const LONGLONG maxReal = g_qpcFreq / 20;
     if (d > maxReal) d = maxReal;
 
-    g_lastQpcReal = real;
-    if (g_speed > 1) g_lastQpcFake += d * g_speed;
-    else g_lastQpcFake += d;
+    tr.qpcLastReal = real;
+    if (g_speed > 1) tr.qpcFake += d * g_speed;
+    else tr.qpcFake += d;
 
-    counter->QuadPart = g_lastQpcFake;
+    counter->QuadPart = tr.qpcFake;
     return ok;
 }
 
 static DWORD WINAPI HookedTimeGetTime() {
     if (!g_originalTimeGetTime) return 0;
     const DWORD real = g_originalTimeGetTime();
-    if (!g_tgtTrackInit) {
-        g_tgtTrackInit = true;
-        g_lastTgtReal = g_lastTgtFake = real;
+    ThreadTimeTrack& tr = t_timeTrack;
+    if (!tr.tgtInit) {
+        tr.tgtInit = true;
+        tr.tgtLastReal = real;
+        tr.tgtFake = real;
         return real;
     }
 
-    DWORD d = real - g_lastTgtReal;
+    DWORD d = real - tr.tgtLastReal;
     if ((int)d < 0) {
-        g_lastTgtReal = g_lastTgtFake = real;
-        return g_lastTgtFake;
+        tr.tgtLastReal = real;
+        tr.tgtFake = real;
+        return tr.tgtFake;
     }
     if (d > 100) d = 100;
 
-    g_lastTgtReal = real;
-    if (g_speed > 1) g_lastTgtFake += d * (DWORD)g_speed;
-    else g_lastTgtFake += d;
+    tr.tgtLastReal = real;
+    if (g_speed > 1) tr.tgtFake += d * (DWORD)g_speed;
+    else tr.tgtFake += d;
 
-    return g_lastTgtFake;
+    return tr.tgtFake;
 }
 
 static bool HookOneIat(HMODULE hMain, const char* importDll, const char* funcName, void* hook,
@@ -187,6 +214,7 @@ struct SpeedHookResult {
     bool sleep = false;
     bool qpc = false;
     bool tgt = false;
+    bool wfso = false;
 };
 
 
@@ -361,6 +389,12 @@ static void* BranchForMenuOps(const BranchResolve& ctx) {
     return ctx.branchMapBranch;
 }
 
+// F8 / Personal: Filiale aus company+0x148 (Vanilla); game+0x9c nur Fallback (Menü-UI).
+static void* BranchForGameplay(const BranchResolve& ctx) {
+    if (ctx.branchMapBranch) return ctx.branchMapBranch;
+    return ctx.gameUiBranch;
+}
+
 static void InvalidateMenuRatings(unsigned char* branch) {
     *reinterpret_cast<int*>(branch + 0x1714) = 0;
 }
@@ -396,16 +430,15 @@ static void RefreshPersonnelUiForCurrentEmployee() {
     void* window = GetMenuPriceUiWindow();
     if (!window || IsBadReadPtr(window, 8)) return;
 
-    void* company = *reinterpret_cast<void**>(addr::kCompanyPtr);
-    if (company && !IsBadReadPtr(company, 0x150)) {
-        const int branchIdx = *reinterpret_cast<int*>(addr::kCurrentBranchIdx);
-        void* branch = IdMapLookup(reinterpret_cast<void*>(reinterpret_cast<unsigned char*>(company) + 0x148),
-                                   branchIdx, nullptr);
-        if (branch)
+    BranchResolve ctx;
+    if (ResolveBranchContext(&ctx, nullptr)) {
+        void* branch = BranchForGameplay(ctx);
+        if (branch && !IsBadReadPtr(branch, 0x1518))
             reinterpret_cast<BranchRefreshStaffUiFn>(addr::kBranchRefreshStaffUi)(branch);
     }
 
-    reinterpret_cast<WindowUpdateStaffPlanPageFn>(addr::kWindowUpdateStaffPlanPage)(window, 0, 0);
+    if (!IsBadReadPtr(window, 0x100))
+        reinterpret_cast<WindowUpdateStaffPlanPageFn>(addr::kWindowUpdateStaffPlanPage)(window, 0, 0);
 }
 
 static void RequestPersonnelUiRefresh() {
@@ -512,8 +545,15 @@ static void ToggleMenuPrices() {
     }
     ApplyMenuPriceToAllBranchViews(ctx, targetIng, targetSell);
 
-    if (!RefreshMenuPriceUi(log))
+    void* game = *reinterpret_cast<void**>(addr::kGamePtr);
+    if (IsPersonnelSubMenuPage(game)) {
+        RequestPersonnelUiRefresh();
+        fprintf(log,
+                "UI: Personal-Tab aktiv — kein CityBuildingListPage_Update (F9-Repaint-Bug);\n"
+                "     Personal-Refresh angefordert (Sleep-Hook)\n");
+    } else if (!RefreshMenuPriceUi(log)) {
         fprintf(log, "UI refresh fehlgeschlagen (Speisekarte-Tab offen?)\n");
+    }
 
     void* recipeCo = *reinterpret_cast<void**>(br + 0x14dc);
     if (recipeCo && !IsBadReadPtr(recipeCo, 8)) {
@@ -632,10 +672,10 @@ static void DebugDumpPersonnel() {
         return;
     }
 
-    void* branch = BranchForMenuOps(ctx);
+    void* branch = BranchForGameplay(ctx);
     if (!branch || IsBadReadPtr(branch, 0x1518)) {
-        fprintf(log, "FAIL: branch ptr invalid (map=%p ui=%p)\n", ctx.branchMapBranch,
-                ctx.gameUiBranch);
+        fprintf(log, "FAIL: branch ptr invalid (map=%p ui=%p idx=%d)\n", ctx.branchMapBranch,
+                ctx.gameUiBranch, ctx.branchIdx);
         fclose(log);
         return;
     }
@@ -643,7 +683,8 @@ static void DebugDumpPersonnel() {
     int staffCount = *reinterpret_cast<int*>(br + 0x1514);
     void* staffMap = br + 0x1500;
 
-    fprintf(log, "branch=%p idx=%d staffCount=%d\n\n", branch, ctx.branchIdx, staffCount);
+    fprintf(log, "branch=%p idx=%d staffCount=%d (F8-Branch)\n\n", branch, ctx.branchIdx,
+            staffCount);
 
     for (int si = 0; si < staffCount; ++si) {
         void* slot = IdMapLookup(staffMap, si, nullptr);
@@ -775,22 +816,27 @@ static void RunBatchUpgrade() {
         return;
     }
 
-    void* branch = BranchForMenuOps(ctx);
+    void* branch = BranchForGameplay(ctx);
     if (!branch || IsBadReadPtr(branch, 0x1518)) {
-        fprintf(log, "FAIL: branch ptr invalid (map=%p ui=%p)\n", ctx.branchMapBranch,
-                ctx.gameUiBranch);
+        fprintf(log, "FAIL: branch ptr invalid (map=%p ui=%p idx=%d)\n", ctx.branchMapBranch,
+                ctx.gameUiBranch, ctx.branchIdx);
         fclose(log);
         return;
     }
 
     auto* br = reinterpret_cast<unsigned char*>(branch);
     int staffCount = *reinterpret_cast<int*>(br + 0x1514);
+    if (staffCount < 0 || staffCount > 128) {
+        fprintf(log, "FAIL: staffCount=%d out of range (branch=%p)\n", staffCount, branch);
+        fclose(log);
+        return;
+    }
     void* staffMap = br + 0x1500;
 
     int totalStaff = 0, upgraded = 0, skipped = 0, idle = 0;
 
     fprintf(log,
-            "=== F8 v2025-12-16e: H+Sp parallel (Rating<=99); dann Skill; UI-Refresh ===\n");
+            "=== F8 v2025-12-16i: H+Sp parallel (Rating<=99); dann Skill; UI-Refresh ===\n");
 
     for (int si = 0; si < staffCount; ++si) {
         void* slot = IdMapLookup(staffMap, si, nullptr);
@@ -865,21 +911,32 @@ static void ModInitAfterGameLoad() {
         hooks.sleep = HookOneIat(GetModuleHandle(nullptr), "KERNEL32.dll", "Sleep",
                                  (void*)HookedSleep, (void**)&g_originalSleep);
     if (!g_originalQpc)
-        hooks.qpc =
-            HookOneIat(GetModuleHandle(nullptr), "KERNEL32.dll", "QueryPerformanceCounter",
-                       (void*)HookedQueryPerformanceCounter, (void**)&g_originalQpc);
+        hooks.qpc = HookOneIat(GetModuleHandle(nullptr), "KERNEL32.dll",
+                               "QueryPerformanceCounter",
+                               (void*)HookedQueryPerformanceCounter, (void**)&g_originalQpc);
     if (!g_originalTimeGetTime)
         hooks.tgt = HookOneIat(GetModuleHandle(nullptr), "WINMM.dll", "timeGetTime",
                                (void*)HookedTimeGetTime, (void**)&g_originalTimeGetTime);
+    if (!g_originalWaitForSingleObject)
+        hooks.wfso = HookOneIat(GetModuleHandle(nullptr), "KERNEL32.dll", "WaitForSingleObject",
+                                (void*)HookedWaitForSingleObject,
+                                (void**)&g_originalWaitForSingleObject);
     ApplyVerkaufspreisExePatches();
     InterlockedExchange(&g_modReady, 1);
-    char mbuf[160];
+    char mbuf[220];
     snprintf(mbuf, sizeof(mbuf),
-             "mod ready v2025-12-16e (Sleep=%d QPC=%d TGT=%d; capped deltas) F8/F9/1-4",
-             g_originalSleep ? 1 : 0, g_originalQpc ? 1 : 0, g_originalTimeGetTime ? 1 : 0);
+             "mod ready v2025-12-16i (Sleep=%d QPC=%d TGT=%d WFSO=%d; tls-time; F9 MA-safe) "
+             "F8/F9/1-4",
+             hooks.sleep ? 1 : 0, hooks.qpc ? 1 : 0, hooks.tgt ? 1 : 0, hooks.wfso ? 1 : 0);
     WriteModStatus(mbuf);
-    if (!g_originalQpc)
-        WriteModStatus("WARN: QPC hook missing — sim speed may stay 1x");
+    if (!hooks.sleep)
+        WriteModStatus("WARN: Sleep hook missing — anim speed off");
+    if (!hooks.qpc)
+        WriteModStatus("WARN: QPC hook missing — calendar may not scale");
+    if (!hooks.tgt)
+        WriteModStatus("WARN: timeGetTime hook missing");
+    if (!hooks.wfso)
+        WriteModStatus("WARN: WaitForSingleObject hook missing");
 }
 
 static DWORD WINAPI HotkeyThread(LPVOID) {

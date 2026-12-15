@@ -19,6 +19,10 @@ Geld nur bei erfolgreichem Start (`GameCanAfford` + `CharacterApplyTraining`).
 
 UI danach: `BranchRefreshStaffUi` + `Window_UpdateStaffPlanPage` (Hauptthread-Sleep).
 
+**F9 im Personal-Tab (seit v2025-12-16f):** Menüpreis-RAM toggeln ok; **kein** Speisekarten-Repaint (`CityBuildingListPage_Update`) — sonst Dienstplan-Grafik kaputt. Personal-Refresh stattdessen.
+
+**Speed 1–4 (seit v2025-12-16i):** `Sleep`, `WaitForSingleObject`, `QueryPerformanceCounter`, `timeGetTime` — Faktor 1–4; QPC/TGT **thread-lokal** damit Sim-Uhr überall im Spiel mitläuft (Stadt, Filiale, Warte-Dialoge).
+
 ## Sonstiges (Kurz)
 
 - Kellner `+0x824=2`, Lieferbursch-Sonderlogik nur `=3`, nicht F8-Skill.

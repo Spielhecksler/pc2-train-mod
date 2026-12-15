@@ -18,8 +18,8 @@ Schritte (jedes Mal nach Spiel-Neustart)
    falls Windows den Zugriff blockiert).
    - Es sucht automatisch fastfood2.exe und lädt pc2_train_mod.dll.
    - Erfolg: Meldung „Injected OK“.
-4. ~2 Sekunden warten. mod_status.txt muss „v2025-12-16e“ und QPC=1 enthalten.
-   batch_log.txt nach F8 muss mit „F8 v2025-12-16e“ beginnen (sonst alte DLL).
+4. ~2 Sekunden warten. mod_status.txt muss „v2025-12-16i“ und WFSO=1 enthalten.
+   batch_log.txt nach F8 muss mit „F8 v2025-12-16i“ beginnen (sonst alte DLL).
 5. Hotkeys testen: Taste 2 (schneller), F8 (Personal), F9 (Menüpreis).
 
 Wichtig
