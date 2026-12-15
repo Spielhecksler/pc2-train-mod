@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 set ROOT=%~dp0
-set VER=1.0.0
+set VER=1.0.2
 set OUTDIR=%ROOT%..\release\PizzaConn2-MOD_v%VER%
 set ZIP=%ROOT%..\release\PizzaConn2-MOD_v%VER%.zip
 
@@ -38,7 +38,7 @@ copy /Y "%ROOT%inject_pc2.exe" "%OUTDIR%\inject_pc2.exe" >nul
 copy /Y "%ROOT%..\release\README.txt" "%OUTDIR%\README.txt" >nul
 copy /Y "%ROOT%..\release\INSTALL.txt" "%OUTDIR%\INSTALL.txt" >nul
 echo PizzaConn2-MOD %VER% > "%OUTDIR%\VERSION.txt"
-echo F8-Log: v2025-12-15b >> "%OUTDIR%\VERSION.txt"
+echo F8-Log: v2025-12-16e >> "%OUTDIR%\VERSION.txt"
 echo Build: %DATE% %TIME% >> "%OUTDIR%\VERSION.txt"
 
 if exist "%ZIP%" del /f /q "%ZIP%"

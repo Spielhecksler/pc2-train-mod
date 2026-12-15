@@ -10,12 +10,16 @@ Was du brauchst
 Schritte (jedes Mal nach Spiel-Neustart)
 ----------------------------------------
 1. Spielstart-Menü oder Spielstand — warten bis du im Spiel bist.
-2. Alle drei Dateien in den Ordner legen, in dem fastfood2.exe liegt.
+2. Nur pc2_train_mod.dll und inject_pc2.exe in den Ordner legen, in dem
+   fastfood2.exe liegt.
+   WICHTIG: Keinen alten Unterordner pc2_train_mod\ vom Dev-Build liegen lassen
+   — sonst lädt der Injector evtl. die falsche DLL aus dist\.
 3. inject_pc2.exe starten (Doppelklick oder Rechtsklick → Als Administrator,
    falls Windows den Zugriff blockiert).
    - Es sucht automatisch fastfood2.exe und lädt pc2_train_mod.dll.
    - Erfolg: Meldung „Injected OK“.
-4. ~2 Sekunden warten. Im Spieleordner sollte mod_status.txt „mod ready“ zeigen.
+4. ~2 Sekunden warten. mod_status.txt muss „v2025-12-16e“ und QPC=1 enthalten.
+   batch_log.txt nach F8 muss mit „F8 v2025-12-16e“ beginnen (sonst alte DLL).
 5. Hotkeys testen: Taste 2 (schneller), F8 (Personal), F9 (Menüpreis).
 
 Wichtig

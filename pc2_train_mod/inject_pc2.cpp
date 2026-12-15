@@ -108,9 +108,23 @@ static bool LooksLikeDllPath(const char* s) {
 
 static void ResolveDefaultDll(char* out, size_t outChars) {
     if (!out || outChars < 2) return;
-    GetFullPathNameA("pc2_train_mod\\dist\\pc2_train_mod.dll", (DWORD)outChars, out, nullptr);
-    if (GetFileAttributesA(out) == INVALID_FILE_ATTRIBUTES)
-        GetFullPathNameA("pc2_train_mod.dll", (DWORD)outChars, out, nullptr);
+    char exePath[MAX_PATH]{};
+    if (GetModuleFileNameA(nullptr, exePath, MAX_PATH)) {
+        char* slash = strrchr(exePath, '\\');
+        if (slash) {
+            *slash = '\0';
+            char next[MAX_PATH];
+            snprintf(next, sizeof(next), "%s\\pc2_train_mod.dll", exePath);
+            if (GetFileAttributesA(next) != INVALID_FILE_ATTRIBUTES) {
+                GetFullPathNameA(next, (DWORD)outChars, out, nullptr);
+                return;
+            }
+        }
+    }
+    if (GetFullPathNameA("pc2_train_mod.dll", (DWORD)outChars, out, nullptr) &&
+        GetFileAttributesA(out) != INVALID_FILE_ATTRIBUTES)
+        return;
+  GetFullPathNameA("pc2_train_mod\\dist\\pc2_train_mod.dll", (DWORD)outChars, out, nullptr);
 }
 
 int main(int argc, char** argv) {

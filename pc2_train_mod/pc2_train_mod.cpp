@@ -14,7 +14,31 @@
 static int g_speed = 1;
 
 typedef DWORD(WINAPI* SleepFn)(DWORD);
+typedef BOOL(WINAPI* QueryPerformanceCounterFn)(LARGE_INTEGER*);
+typedef DWORD(WINAPI* TimeGetTimeFn)();
 static SleepFn g_originalSleep = nullptr;
+static QueryPerformanceCounterFn g_originalQpc = nullptr;
+static TimeGetTimeFn g_originalTimeGetTime = nullptr;
+static LONGLONG g_qpcFreq = 0;
+static LONGLONG g_lastQpcReal = 0;
+static LONGLONG g_lastQpcFake = 0;
+static bool g_qpcTrackInit = false;
+static DWORD g_lastTgtReal = 0;
+static DWORD g_lastTgtFake = 0;
+static bool g_tgtTrackInit = false;
+
+static void EnsureQpcFreq() {
+    if (g_qpcFreq) return;
+    LARGE_INTEGER f{};
+    if (QueryPerformanceFrequency(&f) && f.QuadPart > 0) g_qpcFreq = f.QuadPart;
+    else g_qpcFreq = 1000000;
+}
+
+static void SetSimSpeed(int speed) {
+    if (speed < 1) speed = 1;
+    if (speed > 4) speed = 4;
+    g_speed = speed;
+}
 
 static volatile LONG g_modReady = 0;
 static volatile LONG g_initDone = 0;
@@ -43,52 +67,128 @@ static void RefreshPersonnelUiForCurrentEmployee();
 static void RunBatchUpgrade();
 
 static DWORD WINAPI HookedSleep(DWORD ms) {
-    if (g_modReady) {
-        if (InterlockedExchange(&g_pendingPersonnelUiRefresh, 0) == 1)
-            RefreshPersonnelUiForCurrentEmployee();
-        if (g_speed > 1 && ms > 10) ms /= g_speed;
+    if (InterlockedExchange(&g_pendingPersonnelUiRefresh, 0) == 1)
+        RefreshPersonnelUiForCurrentEmployee();
+    if (g_originalSleep && g_speed > 1 && ms >= 10) {
+        DWORD scaled = ms / (DWORD)g_speed;
+        ms = scaled ? scaled : 1;
     }
-    return g_originalSleep(ms);
+    if (g_originalSleep) return g_originalSleep(ms);
+    return ms;
 }
 
-static void HookSleep() {
-    HMODULE hMain = GetModuleHandle(nullptr);
-    IMAGE_DOS_HEADER* dos = (IMAGE_DOS_HEADER*)hMain;
-    IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)((BYTE*)hMain + dos->e_lfanew);
-    IMAGE_DATA_DIRECTORY* iatDir = &nt->OptionalHeader.DataDirectory[1];
-    if (iatDir->Size == 0) return;
+static BOOL WINAPI HookedQueryPerformanceCounter(LARGE_INTEGER* counter) {
+    if (!g_originalQpc || !counter) return FALSE;
+    BOOL ok = g_originalQpc(counter);
+    if (!ok) return ok;
 
-    IMAGE_IMPORT_DESCRIPTOR* imports =
-        (IMAGE_IMPORT_DESCRIPTOR*)((BYTE*)hMain + iatDir->VirtualAddress);
+    EnsureQpcFreq();
+    const LONGLONG real = counter->QuadPart;
+    if (!g_qpcTrackInit) {
+        g_qpcTrackInit = true;
+        g_lastQpcReal = g_lastQpcFake = real;
+        counter->QuadPart = real;
+        return ok;
+    }
+
+    LONGLONG d = real - g_lastQpcReal;
+    if (d < 0) {
+        g_lastQpcReal = g_lastQpcFake = real;
+        counter->QuadPart = real;
+        return ok;
+    }
+
+    const LONGLONG maxReal = g_qpcFreq / 20;
+    if (d > maxReal) d = maxReal;
+
+    g_lastQpcReal = real;
+    if (g_speed > 1) g_lastQpcFake += d * g_speed;
+    else g_lastQpcFake += d;
+
+    counter->QuadPart = g_lastQpcFake;
+    return ok;
+}
+
+static DWORD WINAPI HookedTimeGetTime() {
+    if (!g_originalTimeGetTime) return 0;
+    const DWORD real = g_originalTimeGetTime();
+    if (!g_tgtTrackInit) {
+        g_tgtTrackInit = true;
+        g_lastTgtReal = g_lastTgtFake = real;
+        return real;
+    }
+
+    DWORD d = real - g_lastTgtReal;
+    if ((int)d < 0) {
+        g_lastTgtReal = g_lastTgtFake = real;
+        return g_lastTgtFake;
+    }
+    if (d > 100) d = 100;
+
+    g_lastTgtReal = real;
+    if (g_speed > 1) g_lastTgtFake += d * (DWORD)g_speed;
+    else g_lastTgtFake += d;
+
+    return g_lastTgtFake;
+}
+
+static bool HookOneIat(HMODULE hMain, const char* importDll, const char* funcName, void* hook,
+                       void** original) {
+    if (!hMain || !importDll || !funcName || !hook) return false;
+
+    auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(hMain);
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return false;
+    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS*>((BYTE*)hMain + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE) return false;
+
+    IMAGE_DATA_DIRECTORY* iatDir = &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (iatDir->Size == 0) return false;
+
+    auto* imports =
+        reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>((BYTE*)hMain + iatDir->VirtualAddress);
 
     for (int i = 0; imports[i].Name; i++) {
-        char* dllName = (char*)((BYTE*)hMain + imports[i].Name);
-        if (_stricmp(dllName, "kernel32.dll") != 0) continue;
+        const char* dllName = reinterpret_cast<const char*>((BYTE*)hMain + imports[i].Name);
+        if (_stricmp(dllName, importDll) != 0) continue;
 
-        IMAGE_THUNK_DATA* origThunk = (IMAGE_THUNK_DATA*)(
-            (BYTE*)hMain + (imports[i].OriginalFirstThunk
-                            ? imports[i].OriginalFirstThunk
-                            : imports[i].FirstThunk));
-        IMAGE_THUNK_DATA* thunk = (IMAGE_THUNK_DATA*)(
-            (BYTE*)hMain + imports[i].FirstThunk);
+        auto* origThunk = reinterpret_cast<IMAGE_THUNK_DATA*>((BYTE*)hMain +
+            (imports[i].OriginalFirstThunk ? imports[i].OriginalFirstThunk : imports[i].FirstThunk));
+        auto* thunk =
+            reinterpret_cast<IMAGE_THUNK_DATA*>((BYTE*)hMain + imports[i].FirstThunk);
 
         while (origThunk->u1.Ordinal) {
-            if (!(origThunk->u1.Ordinal & 0x80000000)) {
-                char* funcName = (char*)((BYTE*)hMain + origThunk->u1.AddressOfData);
-                if (_stricmp(funcName, "Sleep") == 0) {
-                    g_originalSleep = (SleepFn)thunk->u1.Function;
-                    DWORD oldProt;
-                    VirtualProtect(&thunk->u1.Function, 4, PAGE_READWRITE, &oldProt);
-                    *(DWORD*)&thunk->u1.Function = (DWORD)HookedSleep;
-                    VirtualProtect(&thunk->u1.Function, 4, oldProt, &oldProt);
-                    return;
-                }
+            const char* impName = nullptr;
+            if (origThunk->u1.Ordinal & IMAGE_ORDINAL_FLAG32) {
+                ++origThunk;
+                ++thunk;
+                continue;
             }
-            origThunk++;
-            thunk++;
+            const auto* ibn = reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(
+                (BYTE*)hMain + origThunk->u1.AddressOfData);
+            impName = reinterpret_cast<const char*>(ibn->Name);
+
+            if (_stricmp(impName, funcName) == 0) {
+                if (original && !*original) *original = (void*)thunk->u1.Function;
+                DWORD oldProt = 0;
+                if (!VirtualProtect(&thunk->u1.Function, sizeof(void*), PAGE_READWRITE, &oldProt))
+                    return false;
+                thunk->u1.Function = reinterpret_cast<uintptr_t>(hook);
+                VirtualProtect(&thunk->u1.Function, sizeof(void*), oldProt, &oldProt);
+                return true;
+            }
+            ++origThunk;
+            ++thunk;
         }
     }
+    return false;
 }
+
+struct SpeedHookResult {
+    bool sleep = false;
+    bool qpc = false;
+    bool tgt = false;
+};
+
 
 // ============================================================
 // F8 Batch-Upgrade
@@ -532,7 +632,13 @@ static void DebugDumpPersonnel() {
         return;
     }
 
-    void* branch = ctx.branchMapBranch;
+    void* branch = BranchForMenuOps(ctx);
+    if (!branch || IsBadReadPtr(branch, 0x1518)) {
+        fprintf(log, "FAIL: branch ptr invalid (map=%p ui=%p)\n", ctx.branchMapBranch,
+                ctx.gameUiBranch);
+        fclose(log);
+        return;
+    }
     auto* br = reinterpret_cast<unsigned char*>(branch);
     int staffCount = *reinterpret_cast<int*>(br + 0x1514);
     void* staffMap = br + 0x1500;
@@ -614,7 +720,7 @@ static bool F8UpgradeSkill(unsigned char* c) {
 static bool F8SkillAllowed(unsigned char* c) {
     if (!F8UpgradeSkill(c)) return false;
     if (c[0x824] == kProfessionDelivery && *reinterpret_cast<int*>(c + 0x0c) <= kRatingUiMax)
-        return false;
+        return false;  // Einkommen-Balken ~100 % (Gehalt im Spiel, nicht F8)
     return true;
 }
 
@@ -624,9 +730,13 @@ static void LogStaffF8Plan(FILE* log, int si, unsigned char* c) {
     fprintf(log,
             "staff[%d] rat H=%d Sp=%d Sk=%d | H:%s Sp:%s | Skill:%s%s\n", si, RatingAdjustB(c),
             RatingAdjustA(c), RatingClampAdjusted(c), F8UpgradeHealth(c) ? "JA" : "fertig",
-            F8UpgradeSpeed(c) ? "JA" : "fertig", skillPhase ? (F8SkillAllowed(c) ? "JA" : "nein")
+            F8UpgradeSpeed(c) ? "JA" : "fertig",             skillPhase ? (F8SkillAllowed(c) ? "JA" : "nein")
                                                                       : "—",
-            skillPhase ? "" : " (erst wenn H+Sp fertig)");
+            skillPhase ? (c[0x824] == kProfessionDelivery && !F8SkillAllowed(c) &&
+                                  *reinterpret_cast<int*>(c + 0x0c) <= kRatingUiMax
+                              ? " (Lieferbursch: Einkommen-Balken erst 100%)"
+                              : "")
+                         : " (erst wenn H+Sp fertig)");
 }
 
 static bool TryApplyUpgrade(FILE* log, void* branch, int si, void* character, unsigned char* c,
@@ -665,7 +775,13 @@ static void RunBatchUpgrade() {
         return;
     }
 
-    void* branch = ctx.branchMapBranch;
+    void* branch = BranchForMenuOps(ctx);
+    if (!branch || IsBadReadPtr(branch, 0x1518)) {
+        fprintf(log, "FAIL: branch ptr invalid (map=%p ui=%p)\n", ctx.branchMapBranch,
+                ctx.gameUiBranch);
+        fclose(log);
+        return;
+    }
 
     auto* br = reinterpret_cast<unsigned char*>(branch);
     int staffCount = *reinterpret_cast<int*>(br + 0x1514);
@@ -674,8 +790,7 @@ static void RunBatchUpgrade() {
     int totalStaff = 0, upgraded = 0, skipped = 0, idle = 0;
 
     fprintf(log,
-            "=== F8 v2025-12-15b: H+Sp (Rating<=99) parallel; sonst nur Skill; UI-Refresh immer "
-            "===\n");
+            "=== F8 v2025-12-16e: H+Sp parallel (Rating<=99); dann Skill; UI-Refresh ===\n");
 
     for (int si = 0; si < staffCount; ++si) {
         void* slot = IdMapLookup(staffMap, si, nullptr);
@@ -745,10 +860,26 @@ static void ModInitAfterGameLoad() {
         Sleep(250);
     }
 
-    if (!g_originalSleep) HookSleep();
+    SpeedHookResult hooks{};
+    if (!g_originalSleep)
+        hooks.sleep = HookOneIat(GetModuleHandle(nullptr), "KERNEL32.dll", "Sleep",
+                                 (void*)HookedSleep, (void**)&g_originalSleep);
+    if (!g_originalQpc)
+        hooks.qpc =
+            HookOneIat(GetModuleHandle(nullptr), "KERNEL32.dll", "QueryPerformanceCounter",
+                       (void*)HookedQueryPerformanceCounter, (void**)&g_originalQpc);
+    if (!g_originalTimeGetTime)
+        hooks.tgt = HookOneIat(GetModuleHandle(nullptr), "WINMM.dll", "timeGetTime",
+                               (void*)HookedTimeGetTime, (void**)&g_originalTimeGetTime);
     ApplyVerkaufspreisExePatches();
     InterlockedExchange(&g_modReady, 1);
-    WriteModStatus(g_modReady ? "mod ready (hook+patch)" : "mod init failed");
+    char mbuf[160];
+    snprintf(mbuf, sizeof(mbuf),
+             "mod ready v2025-12-16e (Sleep=%d QPC=%d TGT=%d; capped deltas) F8/F9/1-4",
+             g_originalSleep ? 1 : 0, g_originalQpc ? 1 : 0, g_originalTimeGetTime ? 1 : 0);
+    WriteModStatus(mbuf);
+    if (!g_originalQpc)
+        WriteModStatus("WARN: QPC hook missing — sim speed may stay 1x");
 }
 
 static DWORD WINAPI HotkeyThread(LPVOID) {
@@ -758,8 +889,12 @@ static DWORD WINAPI HotkeyThread(LPVOID) {
         for (int i = 0; i < 4; i++) {
             int vk = 0x31 + i;
             bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
-            if (down && !wasDown[i])
-                g_speed = i + 1;
+            if (down && !wasDown[i]) {
+                SetSimSpeed(i + 1);
+                char sbuf[64];
+                snprintf(sbuf, sizeof(sbuf), "speed set to %d (taste %d)", g_speed, i + 1);
+                WriteModStatus(sbuf);
+            }
             wasDown[i] = down;
         }
 

@@ -1,5 +1,32 @@
 # Changelog — PC2 Train Mod
 
+## 2025-12-16 (Speed ohne Catch-up-Freeze)
+
+- QPC/`timeGetTime`: **inkrementell** pro Aufruf, **kein Rebase** bei Speed-Wechsel (verhindert 20–60s Sim-Nachholstau / eingefrorene Grafik).
+- Cap ~50 ms real pro QPC-Read, 100 ms pro `timeGetTime` — Marker **`v2025-12-16e`**.
+
+## 2025-12-16 (Sim-Speed QPC)
+
+- **Speed 1–4:** zusätzlich IAT-Hooks auf **`QueryPerformanceCounter`** + **`timeGetTime`** (Spieltick nutzt QPC, nicht nur `Sleep`).
+- Marker **`v2025-12-16d`**; `mod_status` zeigt `Sleep=1 QPC=1 timeGetTime=1`.
+
+## 2025-12-16 (Sleep-IAT Hint-Fix)
+
+- **Speed-Hook:** Import-Name aus `IMAGE_IMPORT_BY_NAME` (Hint überspringen) — vorher nie `Sleep` gefunden → `sleep hook FAIL`, Tasten 1–4 wirkungslos trotz `speed set to N`.
+- Marker **`v2025-12-16c`**; F7/F8 nutzen `BranchForMenuOps` (Menü-WARN ohne Absturz).
+
+## 2025-12-16 (Speed 1–4 Fix)
+
+- Sleep-Hook: **`ms >= 10`** statt `> 10` — Original ruft massenhaft `Sleep(10)` auf, bei `>10` wirkte Speed nie.
+- `mod_status.txt`: Zeile **`speed set to N`** bei Taste 1–4; Marker **`v2025-12-16b`**.
+
+## 2025-12-16 (Release 1.0.1 — Hotfix)
+
+- **Injector:** lädt zuerst `pc2_train_mod.dll` neben `inject_pc2.exe` (nicht mehr bevorzugt `pc2_train_mod\dist\` im Spielordner).
+- **Sleep-Hook:** optional auch `KERNELBASE.dll`-Import; `mod_status.txt` warnt bei Hook-Fehler (Speed 1–4 aus).
+- **F8-Log:** Marker `v2025-12-16`; Hinweis bei Lieferbursch-Skill wenn Einkommen-Balken &lt; 100 %.
+- **Release:** ZIP v1.0.1 mit frisch gebauter DLL (v1.0.0-ZIP hatte ältere/kleinere DLL).
+
 ## 2025-12-15 (F8 Phase Skill)
 
 - Nach Health+Speed fertig (Rating>99): F8 startet **Skill**; Log `v2025-12-15b`.
