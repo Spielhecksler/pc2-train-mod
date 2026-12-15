@@ -1,5 +1,5 @@
 ================================================================================
-  Pizza Connection 2 — Quality-of-Life Mod (pc2_train_mod)  v1.0.0
+  Pizza Connection 2 — PizzaConn2-MOD  v1.0.0
 ================================================================================
 
 Kurzbeschreibung

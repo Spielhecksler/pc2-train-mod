@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 set ROOT=%~dp0
 set VER=1.0.0
-set OUTDIR=%ROOT%..\release\pc2_train_mod_v%VER%
-set ZIP=%ROOT%..\release\pc2_train_mod_v%VER%.zip
+set OUTDIR=%ROOT%..\release\PizzaConn2-MOD_v%VER%
+set ZIP=%ROOT%..\release\PizzaConn2-MOD_v%VER%.zip
 
 set CXX=%ROOT%toolchain\llvm\llvm-mingw-20241119-ucrt-i686\bin\i686-w64-mingw32-clang++.exe
 set DLL_OUT=%ROOT%dist\staged\pc2_train_mod.dll
@@ -37,7 +37,7 @@ copy /Y "%DLL_OUT%" "%OUTDIR%\pc2_train_mod.dll" >nul
 copy /Y "%ROOT%inject_pc2.exe" "%OUTDIR%\inject_pc2.exe" >nul
 copy /Y "%ROOT%..\release\README.txt" "%OUTDIR%\README.txt" >nul
 copy /Y "%ROOT%..\release\INSTALL.txt" "%OUTDIR%\INSTALL.txt" >nul
-echo pc2_train_mod %VER% > "%OUTDIR%\VERSION.txt"
+echo PizzaConn2-MOD %VER% > "%OUTDIR%\VERSION.txt"
 echo F8-Log: v2025-12-15b >> "%OUTDIR%\VERSION.txt"
 echo Build: %DATE% %TIME% >> "%OUTDIR%\VERSION.txt"
 

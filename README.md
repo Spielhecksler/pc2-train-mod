@@ -1,8 +1,9 @@
-# pc2_train_mod
+# PizzaConn2-MOD
 
-Inoffizielles QoL-Mod für **Pizza Connection 2** (Fast Food Tycoon 2, 32-bit).
+Inoffizielles QoL-Mod für **Pizza Connection 2** (Fast Food Tycoon 2, 32-bit).  
+Technisch: DLL `pc2_train_mod.dll` (Quellordner `pc2_train_mod/`).
 
-**Spieler:** Release-ZIP laden (nicht das ganze Repo) — siehe [Releases](https://github.com/DEINNAME/pc2-train-mod/releases) und `INSTALL.txt` im ZIP.
+**Spieler:** Release-ZIP laden — [Releases](https://github.com/Spielhecksler/PizzaConn2-MOD/releases) · `INSTALL.txt` im ZIP.
 
 **Funktionen:** Tasten 1–4 Geschwindigkeit · F8 Personal (Filiale) · F9 Menüpreis · 20-$-Cap.
 

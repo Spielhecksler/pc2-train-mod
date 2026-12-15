@@ -1,4 +1,4 @@
-# pc2_train_mod
+# PizzaConn2-MOD
 
 Unofficial QoL DLL mod for **Pizza Connection 2** (Fast Food Tycoon 2, 32-bit).
 
@@ -10,7 +10,7 @@ Unofficial QoL DLL mod for **Pizza Connection 2** (Fast Food Tycoon 2, 32-bit).
 
 ## Download (players)
 
-Get **`pc2_train_mod_v1.0.0.zip`** from [Releases](https://github.com/YOURUSER/pc2-train-mod/releases) — not the full repo.
+Get **`PizzaConn2-MOD_v1.0.0.zip`** from [Releases](https://github.com/Spielhecksler/PizzaConn2-MOD/releases) — not the full repo.
 
 Read **`INSTALL.txt`** inside the ZIP. You need a legal copy of the game; the mod does not include `fastfood2.exe`.
 
@@ -27,4 +27,4 @@ pack_release.bat
 
 Fan-made, not affiliated with Software 2000. Use at your own risk; back up saves.
 
-Replace `YOURUSER/pc2-train-mod` with your real GitHub path after publishing.
+GitHub: https://github.com/Spielhecksler/PizzaConn2-MOD

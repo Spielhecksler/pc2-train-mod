@@ -13,6 +13,7 @@ pc2_train_mod/inject_pc2.exe
 pc2_train_mod/toolchain/
 
 # Release-Staging (ZIP hochladen, Ordner optional nicht versionieren)
+release/PizzaConn2-MOD_v*/
 release/pc2_train_mod_v*/
 
 # OS
