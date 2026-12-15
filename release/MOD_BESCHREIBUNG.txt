@@ -1,0 +1,79 @@
+================================================================================
+  Pizza Connection 2 — PizzaConn2-MOD
+================================================================================
+
+Kurzbeschreibung
+----------------
+Ein kleines DLL-Addon für Pizza Connection 2 (Fast Food Tycoon 2), das das
+Spiel beschleunigt, den Menü-Verkaufspreis sinnvoll begrenzt und Personal in
+der geöffneten Filiale per Hotkey wie im Original ausbilden lässt — mit
+Spielkosten und Vanilla-Trainingslogik.
+
+
+Funktionen
+----------
+
+1) Spielgeschwindigkeit (Speed-Mod)
+   - Tasten 1, 2, 3, 4: Simulationsgeschwindigkeit (1x … 4x).
+   - Wirkt über den Spiel-Takt (Sleep-Hook); Pause/Spielstand wie gewohnt
+     testen.
+
+
+2) Menüpreis: 20-$-Obergrenze + Max/Min-Umschaltung
+   - Dauerhaft: Der Verkaufspreis-Schieber in der Speisekarte ist auf maximal
+     +20 $ (statt +99 $) begrenzt — weniger Versehen, näher am Vanilla-Balance.
+   - F9: Schaltet für die aktuelle Filiale zwischen
+       MAX  = Zutaten 500 %, Verkauf +20 $
+       MIN  = Zutaten 100 %, Verkauf +10 $ (Spiel-nahe Standardwerte)
+     Hinweis: Ca. 2 Sekunden nach dem Laden warten, bis die Mod bereit ist.
+
+
+3) Personal-Batch (Filiale)
+   - F8 startet einen Filialbezogenen Mitarbeiter Upgrade Run nach Vanilla Logik.
+   - Die "Lohnerhöhung" ist von dieser Logik ausgeschlossen und kann manuell eingestellt werden.
+
+Besonderheit: 
+   - Lieferfähigkeiten des Lieferburschen sind nun upgradbar:
+	- Können per F8 nur upgegradet werden, wenn der Einkommen-Balken ~100 % ist
+	- Erst wenn alle anderen Fähigkeiten auf MAX sind wird upgegradet.
+
+
+Debug (optional, für Tests)
+   - F6: Menüpreis-Dump ins Log.
+   - F7: Personal-RAM-/Rating-Dump ins Log.
+
+
+Systemvoraussetzungen
+---------------------
+   - Pizza Connection 2 (Original-EXE, 32-bit), Windows.
+   - Injektion der DLL in fastfood2.exe (mitgeliefertes inject_pc2.exe oder
+     anderer 32-bit-Injector).
+   - Kein Ersatz für Vollbild-/Kompatibilitätsprobleme des Basisspiels.
+
+
+Installation (Kurzfassung)
+--------------------------
+   1. Spiel starten und Spielstand laden.
+   2. pc2_train_mod.dll in den Spieleordner legen (neben fastfood2.exe).
+   3. DLL in den laufenden Prozess injizieren (siehe INSTALL.txt).
+   4. Status: mod_status.txt im Spieleordner; Aktionen: batch_log.txt.
+
+
+Hotkeys-Übersicht
+-----------------
+   1–4     Sim-Geschwindigkeit 1x–4x
+   F8      Personal ausbilden (aktuelle Filiale, ein Schritt pro MA/Druck)
+   F9      Menüpreis MAX ↔ MIN (aktuelle Filiale)
+   F6/F7   Debug-Logs (optional)
+
+
+Hinweise / Haftung
+------------------
+   - Nur für Privatgebrauch / auf eigene Verantwortung; kein offizieller
+     Software-2000-Release.
+   - Saves: vor dem ersten Test Backup anlegen.
+   - Multiplayer / andere EXE-Versionen können andere Speicheradressen haben —
+     Mod ist für die im Projekt genutzte fastfood2.exe gebaut.
+
+
+Stand: Dezember 2025 (F8-Log v2025-12-15b).
