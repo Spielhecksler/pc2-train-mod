@@ -1,17 +1,15 @@
-pc2_train_mod — F8 batch skill training
-======================================
+PizzaConn2-MOD (pc2_train_mod.dll)
+==================================
 
-Build:
-  pc2_train_mod\build.bat  ->  pc2_train_mod.dll (32-bit)
+Build:  pc2_train_mod\build.bat  or  pack_release.bat  (32-bit DLL)
+Release ZIP:  ..\release\PizzaConn2-MOD_v1.0.0.zip
 
-Load into the game process (pick one):
-  1) If your PC2Fix ddraw.dll supports loading plugins, place pc2_train_mod.dll next to
-     fastfood2.exe and follow PC2Fix docs.
-  2) Use any DLL injector on fastfood2.exe targeting pc2_train_mod.dll.
-  3) Rename/copy strategy only if you do NOT already use PC2Fix ddraw proxy.
+Load:  inject_pc2.exe  (Spiel läuft, DLL neben fastfood2.exe)
 
-In-game:
-  F8 — one training step per skill line (Können/speed/health), all branches, vanilla
-       BuildingValue_ApplyUpgrade + Game_CanAfford. Salary (Gehalt) is never touched.
+Hotkeys:
+  1-4   Sim-Geschwindigkeit
+  F8    Personal ausbilden (aktuelle Filiale, Vanilla)
+  F9    Menüpreis MAX/MIN (aktuelle Filiale)
+  F6/F7 Debug → batch_log.txt
 
-See re_notes.md for addresses and rules.
+See README.md, artefakte/SPIELREGELN.md, re_notes.md
