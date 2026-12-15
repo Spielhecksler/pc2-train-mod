@@ -8,4 +8,6 @@
 6. Asset: `release/PizzaConn2-MOD_v1.0.0.zip` hochladen (nicht „Source code“)  
 7. **Publish release**  
 
-Spieler-Link: https://github.com/Spielhecksler/pc2-train-mod/releases/latest
+Spieler-Link (erst nach **Publish** aktiv): https://github.com/Spielhecksler/pc2-train-mod/releases/latest  
+
+Übersicht aller Publish-Docs: `docs/PUBLISHING_INDEX.md`
