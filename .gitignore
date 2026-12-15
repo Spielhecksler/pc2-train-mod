@@ -29,6 +29,7 @@ gog.ico
 
 # Fremde Docs im Spieleordner (nicht PizzaConn2-MOD)
 docs/*_DE.md
+docs/RELEASE_V*.md
 *.sav
 Save/
 batch_log.txt
