@@ -1,6 +1,9 @@
 # Handbuch-PDF (lokal in artefakte/; Auszug: handbuch-extract-personal.md)
 artefakte/pizza-connection-2-handbuch.pdf
 
+# Editor / Agent
+.cursor/
+
 # Spiel / Laufzeit (GOG-Ordner — nicht ins Mod-Repo)
 /fastfood2.exe
 EULA.txt
@@ -8,6 +11,24 @@ unins000.*
 goggame-*
 *.ldf
 texture.dat
+binkw32*.dll
+llinj_*.dll
+Resources/
+Isokarten/
+vendors/
+tests/
+webcache.zip
+BUILD_INFO.json
+FAST FOOD TYCOON II.VER
+Launch*.lnk
+f8_log.txt
+thread_running.txt
+support.ico
+cs.txt
+gog.ico
+
+# Fremde Docs im Spieleordner (nicht PizzaConn2-MOD)
+docs/*_DE.md
 *.sav
 Save/
 batch_log.txt
