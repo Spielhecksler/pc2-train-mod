@@ -1,0 +1,74 @@
+# Changelog — PC2 Train Mod
+
+## 2025-12-15 (F8 Phase Skill)
+
+- Nach Health+Speed fertig (Rating>99): F8 startet **Skill**; Log `v2025-12-15b`.
+
+## 2025-12-15 (F8 Rating-only skip)
+
+- F8 skip nicht mehr über `+0x28/2C/30` (Screenshot Kellner: Lvl5 bei halbem Health-Balken); nur Rating>99.
+
+## 2025-12-15 (prof 824)
+
+- Lieferbursch-Skill-Gate: **`+0x824==3`**, nicht 2 (Kellner).
+
+## 2025-12-15 (F8 UI + Log)
+
+- Nach F8: `BranchRefreshStaffUi` + `Window_UpdateStaffPlanPage` (Rating-Balken in Liste).
+- F8-Log: Level/Rating/Skip pro `staff[n]`.
+
+## 2025-12-15 (F8 Spez User)
+
+- **F8:** 1 Druck = 1 Training/MA; Skip Health/Speed/Skill jeweils bei **Lvl≥5 oder Rating>99**; Reihenfolge Health→Speed→Skill.
+
+## 2025-12-15 (F8 Filiale / UI-Refresh)
+
+- **F8 Gesundheit** skip bei **`healthLvl`≥5** oder Rating>99 (kein 500 € bei vollem Balken); Log erklärt parallele Health-Balken.
+- **UI-Refresh** nach F8: `PersonnelPlan_LayoutEmployeeList` + Detail; Training via `CharacterApplyTraining` (`0x4D43A0`) statt nur Timer-RAM.
+
+## 2025-12-15 (F8 UI / Vanilla-Gate)
+
+- **Kein Button-Ausblenden** mehr durch Mod (Angriffe können Stats senken; Vanilla zeigt wieder an).
+- **F8** überspringt ein Feld nur bei **Rating > 99** wie der Vanilla-Dialog — nicht nur wegen Level-5-Balken.
+
+## 2025-12-15 (F8 Reihenfolge)
+
+- **F8:** ein Upgrade pro MA und Druck — Health → Speed → Skill; Lieferbursch-Skill gated; Skip bei laufendem Training.
+
+## 2025-12-15 (F9 UI-Sync)
+
+- **F9**: UI-Refresh nutzt `game+0x264` (Speisekarten-Submenu), nicht `0x268`; Slider `0x42c`, Text `0x4f1`/`0x1f43`/`0x51d` + `CompareScreen_UpdateRows` wie Pfeil-Klick.
+- **F9 Zurück**: fest **Zutaten 100 %**, **Verkauf +10** (kein Snapshot mehr).
+- **F9 Crash/Pfeil**: UI nur noch im **Sleep-Hook** (Hauptthread); Toggle per RAM **beide** 500/20 ↔ 100/10.
+- **Load-Crash**: kein Hook/Patch/Speicher in `DllMain` — Init wartet auf gültiges `game`-Objekt (Hintergrund-Thread).
+- **Build/Inject**: DLL nach `pc2_train_mod\dist\` (nicht gesperrt wenn Spiel läuft); Re-Inject nur nach **Spiel-Neustart** (`inject_pc2.exe`).
+
+## 2025-12-15 (F9 + Debug)
+
+- **F6/F7**: Menü-/Personal-Debug → `batch_log.txt` (Spielordner)
+- **F9**: Toggle Menüpreis aktuelle Filiale — speichern → Verkauf `+0x14ac`=20, Zutaten `+0x14a8`=500 % → F9 zurück
+- **Cap Verkaufspreis:** dauerhaft max 20 (`+0x14ac`), periodischer Speicher-Clamp (Slider-Inline-Hook entfernt — Crash)
+- Offsets Verkauf/Zutaten per Playtest bestätigt
+
+## 2025-12-15 (Planung)
+
+- `artefakte/`: AUFTRAGSPLANUNG, OFFSET_MATRIX, SPIELREGELN, PIZZA_PREIS_PLAN, dumps/
+- Skill `.cursor/skills/pc2-train-mod/`; HANDOFF/AGENTS verlinkt
+- Nächster Code-Schritt geplant: BATCHLOG-Erweiterung (noch nicht umgesetzt)
+
+## 2025-12-14 (User)
+
+- F8 nur noch **aktuelle Filiale** (`0x00568728` + `company+0x148`), nicht alle Branches
+- Staff: `IdMapLookup` → **Zeiger dereferenzieren** (`*(void**)slot`)
+- Upgrade ohne `BuildingValue_ApplyUpgrade` (Timer `= 20` direkt) — UI-Crash vermieden
+- Cap Können/Schnelligkeit: value ≥ 119 → Level-Felder `+0x28` / `+0x2C` auf 5
+- Gesundheit: Cap per Level-Feld `+0x30` (experimentell; RE vs. Layout offen)
+- Speed **1–4**: IAT-Hook auf `Sleep` (`ms > 10`)
+- Logging: `batch_log.txt`
+- Inject: LLinjector, Vollbild only (kein PC2Fix/dgVoodoo)
+
+## 2025-12-13 (Initial RE + DLL)
+
+- RE aus `openpizza2-main` → `re_notes.md`
+- Erste DLL: alle Filialen, `BuildingValue_ApplyUpgrade` + Tutorial-Kosten
+- Build: llvm-mingw i686 (`pc2_train_mod\build.bat`)

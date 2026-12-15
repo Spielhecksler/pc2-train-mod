@@ -1,0 +1,38 @@
+Pizza Connection 2 — pc2_train_mod — Installation (Spieler)
+==========================================================
+
+Was du brauchst
+---------------
+- Legales Original: Pizza Connection 2 (32-bit fastfood2.exe), Windows.
+- Dieses Paket: pc2_train_mod.dll + inject_pc2.exe + README.txt
+- Kein Spiel ist im Paket enthalten.
+
+Schritte (jedes Mal nach Spiel-Neustart)
+----------------------------------------
+1. Spielstart-Menü oder Spielstand — warten bis du im Spiel bist.
+2. Alle drei Dateien in den Ordner legen, in dem fastfood2.exe liegt.
+3. inject_pc2.exe starten (Doppelklick oder Rechtsklick → Als Administrator,
+   falls Windows den Zugriff blockiert).
+   - Es sucht automatisch fastfood2.exe und lädt pc2_train_mod.dll.
+   - Erfolg: Meldung „Injected OK“.
+4. ~2 Sekunden warten. Im Spieleordner sollte mod_status.txt „mod ready“ zeigen.
+5. Hotkeys testen: Taste 2 (schneller), F8 (Personal), F9 (Menüpreis).
+
+Wichtig
+-------
+- Nach Beenden des Spiels: beim nächsten Start Schritt 3 wiederholen
+  (kein erneutes Injizieren in denselben Lauf möglich).
+- Save-Backup vor dem ersten Mal anlegen.
+- Antivirus kann inject_pc2.exe melden (DLL-Injection) — nur aus vertrauenswürdiger
+  Quelle nutzen; Quellcode liegt optional auf GitHub.
+
+Probleme
+--------
+- „Kein fastfood2.exe“ → Spiel muss laufen.
+- „schon im Prozess“ → Spiel komplett beenden, neu starten, erneut injizieren.
+- F8/F9 ohne Wirkung → mod_status.txt lesen; ggf. Spiel neu starten + injizieren.
+- F9 UI hakt → Speisekarte der Filiale einmal öffnen, erneut F9.
+
+Support / Version
+-----------------
+Siehe README.txt. Log bei Fehlern: batch_log.txt im Spieleordner.
