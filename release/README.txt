@@ -8,6 +8,7 @@ DLL-Addon für Pizza Connection 2 (Fast Food Tycoon 2): Spielgeschwindigkeit,
 Menü-Verkaufspreis begrenzen/umschalten, Personal in der geöffneten Filiale per
 Hotkey ausbilden — mit Spielkosten und Vanilla-Trainingslogik.
 
+Download/Updates: https://github.com/Spielhecksler/pc2-train-mod/releases
 Installation: siehe INSTALL.txt in diesem Ordner.
 
 
