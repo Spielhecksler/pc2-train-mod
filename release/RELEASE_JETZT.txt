@@ -1,0 +1,19 @@
+GitHub Release v1.0.0 — 2 Minuten (du bist eingeloggt als Spielhecksler)
+
+1) Browser-Tab öffnen (oder diese URL):
+   https://github.com/Spielhecksler/pc2-train-mod/releases/new?tag=v1.0.0&title=PizzaConn2-MOD%20v1.0.0
+
+   → Release-Text sollte schon ausgefüllt sein.
+
+2) ZIP anhängen:
+   D:\PIZZA MOD\pizza connection 2\release\PizzaConn2-MOD_v1.0.0.zip
+   (Bereich „Attach binaries“ / Datei hierher ziehen)
+
+3) Grün: „Publish release“ klicken.
+
+Fertig-Link danach:
+   https://github.com/Spielhecksler/pc2-train-mod/releases/latest
+
+--- Optional später (einmal gh anmelden) ---
+   gh auth login
+   powershell -ExecutionPolicy Bypass -File release\PUBLISH_RELEASE.ps1
