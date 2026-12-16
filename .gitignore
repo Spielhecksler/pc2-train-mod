@@ -35,6 +35,7 @@ Save/
 batch_log.txt
 mod_status.txt
 injected.txt
+/inject_pc2.exe
 
 # Build (Binary nur ueber pack_release.bat / Releases)
 pc2_train_mod.dll
@@ -42,9 +43,10 @@ pc2_train_mod/dist/
 pc2_train_mod/inject_pc2.exe
 pc2_train_mod/toolchain/
 
-# Release: nur das aktuelle ZIP im Repo; alles andere nur online / im ZIP
+# Release: Spieler-ZIP + Release-Notes-Vorlagen im Repo
 release/*
 !release/PizzaConn2-MOD_v*.zip
+!release/GITHUB_RELEASE_*.md
 
 # OS
 Thumbs.db

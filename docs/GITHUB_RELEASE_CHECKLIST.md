@@ -1,13 +1,18 @@
-# GitHub Release v1.0.0 (PizzaConn2-MOD)
+# GitHub Release (PizzaConn2-MOD)
 
 1. Repo: https://github.com/Spielhecksler/pc2-train-mod  
-2. **Releases** → **Draft a new release**  
-3. Tag: `v1.0.0` · Target: `main`  
-4. Titel: `PizzaConn2-MOD v1.0.0`  
-5. Beschreibung: Inhalt aus `release/GITHUB_RELEASE_v1.0.0.md` einfügen  
-6. Asset: `release/PizzaConn2-MOD_v1.0.0.zip` hochladen (nicht „Source code“)  
-7. **Publish release**  
+2. `pc2_train_mod\pack_release.bat` → `release\PizzaConn2-MOD_vX.Y.Z.zip`  
+3. **Releases** → **Draft a new release**  
+4. Tag: `vX.Y.Z` · Target: `main`  
+5. Titel: `PizzaConn2-MOD vX.Y.Z`  
+6. Beschreibung: Inhalt aus `release/GITHUB_RELEASE_vX.Y.Z.md` (oder frühere Version als Vorlage)  
+7. Asset: nur das **Spieler-ZIP** hochladen (nicht „Source code“)  
+8. **Publish release**  
 
-Spieler-Link (erst nach **Publish** aktiv): https://github.com/Spielhecksler/pc2-train-mod/releases/latest  
+**Aktuell (2025-12-16):** Latest = **v1.0.4** · DLL **`v2025-12-16l`** · Notes archiviert in `release/GITHUB_RELEASE_v1.0.4.md`.
 
-Übersicht aller Publish-Docs: `docs/PUBLISHING_INDEX.md`
+Spieler-Link: https://github.com/Spielhecksler/pc2-train-mod/releases/latest  
+
+`gh release create` geht nur nach `gh auth login`. Öffentliche API: Releases-Seite im Browser.
+
+Übersicht: `docs/PUBLISHING_INDEX.md`
