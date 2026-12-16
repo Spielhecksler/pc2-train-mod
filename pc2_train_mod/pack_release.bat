@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 set "ROOT=%~dp0"
-set "VER=1.0.3"
+set "VER=1.0.4"
 set "OUTDIR=%ROOT%..\release\PizzaConn2-MOD_v%VER%"
 set "ZIP=%ROOT%..\release\PizzaConn2-MOD_v%VER%.zip"
 
@@ -35,11 +35,11 @@ if exist "%OUTDIR%" rmdir /s /q "%OUTDIR%"
 mkdir "%OUTDIR%"
 copy /Y "%DLL_OUT%" "%OUTDIR%\pc2_train_mod.dll" >nul
 copy /Y "%ROOT%inject_pc2.exe" "%OUTDIR%\inject_pc2.exe" >nul
-copy /Y "%ROOT%..\release\README.txt" "%OUTDIR%\README.txt" >nul
-copy /Y "%ROOT%..\release\INSTALL.txt" "%OUTDIR%\INSTALL.txt" >nul
+copy /Y "%ROOT%README_PLAYER.txt" "%OUTDIR%\README.txt" >nul
+copy /Y "%ROOT%INSTALL_PLAYER.txt" "%OUTDIR%\INSTALL.txt" >nul
 echo PizzaConn2-MOD %VER%> "%OUTDIR%\VERSION.txt"
-echo DLL mod_status: v2025-12-16i Sleep+QPC+TGT+WFSO tls-time>> "%OUTDIR%\VERSION.txt"
-echo F8-Log: v2025-12-16i>> "%OUTDIR%\VERSION.txt"
+echo DLL mod_status: v2025-12-16l>> "%OUTDIR%\VERSION.txt"
+echo F8-Log: v2025-12-16l>> "%OUTDIR%\VERSION.txt"
 echo Build: %DATE% %TIME%>> "%OUTDIR%\VERSION.txt"
 
 if exist "%ZIP%" del /f /q "%ZIP%"

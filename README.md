@@ -7,7 +7,7 @@ Technisch: DLL `pc2_train_mod.dll` (Quellordner `pc2_train_mod/`).
 
 **Funktionen:** Tasten 1–4 Geschwindigkeit · F8 Personal (Filiale) · F9 Menüpreis · 20-$-Cap.
 
-**Build Release-ZIP:** `pc2_train_mod\pack_release.bat` → `release\PizzaConn2-MOD_v1.0.0.zip`  
-**Veröffentlichen:** [`docs/PUBLISHING_INDEX.md`](docs/PUBLISHING_INDEX.md) (About, Release-Checkliste, ZIP)
+**Build Release-ZIP:** `pc2_train_mod\pack_release.bat` → `release\PizzaConn2-MOD_v1.0.4.zip`  
+**Veröffentlichen:** GitHub Releases (Notes online); Spieler-Docs nur **im ZIP** (`README.txt`, `INSTALL.txt`).
 
-Deutsche Beschreibung: [`release/MOD_BESCHREIBUNG.txt`](release/MOD_BESCHREIBUNG.txt) · Lizenz: [MIT](LICENSE)
+Lizenz: [MIT](LICENSE)

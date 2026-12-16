@@ -21,6 +21,8 @@ UI danach: `BranchRefreshStaffUi` + `Window_UpdateStaffPlanPage` (Hauptthread-Sl
 
 **F9 im Personal-Tab (seit v2025-12-16f):** Menüpreis-RAM toggeln ok; **kein** Speisekarten-Repaint (`CityBuildingListPage_Update`) — sonst Dienstplan-Grafik kaputt. Personal-Refresh stattdessen.
 
+**F9 bei Speed 2–4 (seit v2025-12-16l):** im **Preisfenster** normale Anzeige-Refresh; im **MA-Tab** nur RAM (Preise im Preisfenster prüfen).
+
 **Speed 1–4 (seit v2025-12-16i):** `Sleep`, `WaitForSingleObject`, `QueryPerformanceCounter`, `timeGetTime` — Faktor 1–4; QPC/TGT **thread-lokal** damit Sim-Uhr überall im Spiel mitläuft (Stadt, Filiale, Warte-Dialoge).
 
 ## Sonstiges (Kurz)

@@ -42,9 +42,9 @@ pc2_train_mod/dist/
 pc2_train_mod/inject_pc2.exe
 pc2_train_mod/toolchain/
 
-# Release-Staging (ZIP hochladen, Ordner optional nicht versionieren)
-release/PizzaConn2-MOD_v*/
-release/pc2_train_mod_v*/
+# Release: nur das aktuelle ZIP im Repo; alles andere nur online / im ZIP
+release/*
+!release/PizzaConn2-MOD_v*.zip
 
 # OS
 Thumbs.db

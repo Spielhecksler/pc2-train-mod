@@ -58,13 +58,17 @@ static void SetSimSpeed(int speed) {
     g_speed = speed;
 }
 
+// Bei Speed > 1 keine Vanilla-UI-Repaints (F9 nach F8 @ 4x crasht sonst).
+static bool SpeedAllowsHeavyUiRefresh() { return g_speed <= 1; }
+
 static volatile LONG g_modReady = 0;
 static volatile LONG g_initDone = 0;
 static volatile LONG g_pendingPersonnelUiRefresh = 0;
+static volatile LONG g_pendingF8Batch = 0;
+static volatile LONG g_pendingF9Toggle = 0;
 
 static void GetBatchLogPath(char* out, size_t outChars);
 static FILE* OpenBatchLog(const char* mode);
-static void ToggleMenuPrices();
 
 static void WriteModStatus(const char* msg) {
     char path[MAX_PATH];
@@ -83,16 +87,28 @@ static void WriteModStatus(const char* msg) {
 
 static void RefreshPersonnelUiForCurrentEmployee();
 static void RunBatchUpgrade();
+static void ToggleMenuPrices();
+static void RequestPersonnelUiRefresh();
 
-static DWORD WINAPI HookedSleep(DWORD ms) {
+static void ProcessDeferredGameOps() {
+    if (InterlockedExchange(&g_pendingF8Batch, 0) == 1) {
+        RunBatchUpgrade();
+        if (SpeedAllowsHeavyUiRefresh()) RequestPersonnelUiRefresh();
+    }
+    if (InterlockedExchange(&g_pendingF9Toggle, 0) == 1) ToggleMenuPrices();
     if (InterlockedExchange(&g_pendingPersonnelUiRefresh, 0) == 1)
         RefreshPersonnelUiForCurrentEmployee();
+}
+
+static DWORD WINAPI HookedSleep(DWORD ms) {
+    ProcessDeferredGameOps();
     ms = ScaleWaitMs(ms);
     if (g_originalSleep) return g_originalSleep(ms);
     return ms;
 }
 
 static DWORD WINAPI HookedWaitForSingleObject(HANDLE handle, DWORD ms) {
+    ProcessDeferredGameOps();
     ms = ScaleWaitMs(ms);
     if (g_originalWaitForSingleObject) return g_originalWaitForSingleObject(handle, ms);
     return WAIT_FAILED;
@@ -424,6 +440,7 @@ using BranchRefreshStaffUiFn = void(__fastcall*)(void* branch);
 
 // Voller Personalplan wie Vanilla (-0x18693): Liste, Detail, Rating-Balken.
 static void RefreshPersonnelUiForCurrentEmployee() {
+    if (!SpeedAllowsHeavyUiRefresh()) return;
     void* game = *reinterpret_cast<void**>(addr::kGamePtr);
     if (!IsPersonnelSubMenuPage(game)) return;
 
@@ -529,6 +546,7 @@ static void ToggleMenuPrices() {
     const bool atMax = BranchMenuPriceIsMax(br);
 
     fprintf(log, "=== F9 MENU PRICE TOGGLE ===\n");
+    fprintf(log, "speed=%d\n", g_speed);
     fprintf(log, "branch=%p idx=%d vorher: zutaten=%d verkauf=%d (RAM max=%d)\n", branch,
             ctx.branchIdx, *ingredientPct, *sellOffset, atMax ? 1 : 0);
 
@@ -547,18 +565,26 @@ static void ToggleMenuPrices() {
 
     void* game = *reinterpret_cast<void**>(addr::kGamePtr);
     if (IsPersonnelSubMenuPage(game)) {
-        RequestPersonnelUiRefresh();
-        fprintf(log,
-                "UI: Personal-Tab aktiv — kein CityBuildingListPage_Update (F9-Repaint-Bug);\n"
-                "     Personal-Refresh angefordert (Sleep-Hook)\n");
+        if (SpeedAllowsHeavyUiRefresh()) {
+            RequestPersonnelUiRefresh();
+            fprintf(log,
+                    "UI: Personal-Tab — Personal-Refresh (Sleep-Hook), kein Speisekarten-Repaint\n");
+        } else {
+            fprintf(log,
+                    "UI: Personal-Tab speed>1 — nur RAM (Preise im Preisfenster-Tab sichtbar)\n");
+        }
     } else if (!RefreshMenuPriceUi(log)) {
-        fprintf(log, "UI refresh fehlgeschlagen (Speisekarte-Tab offen?)\n");
+        fprintf(log, "UI refresh fehlgeschlagen (Preisfenster offen?)\n");
+    } else if (g_speed > 1) {
+        fprintf(log, "UI: Preisfenster-Refresh ok bei speed=%d\n", g_speed);
     }
 
-    void* recipeCo = *reinterpret_cast<void**>(br + 0x14dc);
-    if (recipeCo && !IsBadReadPtr(recipeCo, 8)) {
-        float price = BranchComputeRecipePrice(recipeCo, reinterpret_cast<int>(branch), -999);
-        fprintf(log, "Branch_ComputeRecipePrice: %.2f\n", price);
+    if (g_speed <= 1) {
+        void* recipeCo = *reinterpret_cast<void**>(br + 0x14dc);
+        if (recipeCo && !IsBadReadPtr(recipeCo, 8)) {
+            float price = BranchComputeRecipePrice(recipeCo, reinterpret_cast<int>(branch), -999);
+            fprintf(log, "Branch_ComputeRecipePrice: %.2f\n", price);
+        }
     }
     const bool nowMax = BranchMenuPriceIsMax(br);
     fprintf(log, "naechstes F9 = %s (zutaten=%d verkauf=%d)\n", nowMax ? "MIN (100/10)" : "MAX",
@@ -836,7 +862,7 @@ static void RunBatchUpgrade() {
     int totalStaff = 0, upgraded = 0, skipped = 0, idle = 0;
 
     fprintf(log,
-            "=== F8 v2025-12-16i: H+Sp parallel (Rating<=99); dann Skill; UI-Refresh ===\n");
+            "=== F8 v2025-12-16l: H+Sp parallel (Rating<=99); dann Skill; UI-Refresh ===\n");
 
     for (int si = 0; si < staffCount; ++si) {
         void* slot = IdMapLookup(staffMap, si, nullptr);
@@ -925,7 +951,7 @@ static void ModInitAfterGameLoad() {
     InterlockedExchange(&g_modReady, 1);
     char mbuf[220];
     snprintf(mbuf, sizeof(mbuf),
-             "mod ready v2025-12-16i (Sleep=%d QPC=%d TGT=%d WFSO=%d; tls-time; F9 MA-safe) "
+             "mod ready v2025-12-16l (Sleep=%d QPC=%d TGT=%d WFSO=%d; F9 Preis-UI @2-4) "
              "F8/F9/1-4",
              hooks.sleep ? 1 : 0, hooks.qpc ? 1 : 0, hooks.tgt ? 1 : 0, hooks.wfso ? 1 : 0);
     WriteModStatus(mbuf);
@@ -968,8 +994,8 @@ static DWORD WINAPI HotkeyThread(LPVOID) {
         bool f8 = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !wasDown[6]) {
             if (g_modReady) {
-                RunBatchUpgrade();
-                RequestPersonnelUiRefresh();
+                InterlockedExchange(&g_pendingF8Batch, 1);
+                WriteModStatus("F8 queued (run on game thread)");
             }
             else {
                 FILE* f = OpenBatchLog("w");
@@ -983,8 +1009,10 @@ static DWORD WINAPI HotkeyThread(LPVOID) {
 
         bool f9 = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
         if (f9 && !wasDown[7]) {
-            if (g_modReady)
-                ToggleMenuPrices();
+            if (g_modReady) {
+                InterlockedExchange(&g_pendingF9Toggle, 1);
+                WriteModStatus("F9 queued (run on game thread)");
+            }
             else {
                 FILE* f = OpenBatchLog("w");
                 if (f) {

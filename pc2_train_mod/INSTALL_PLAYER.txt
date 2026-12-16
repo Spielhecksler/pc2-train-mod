@@ -18,29 +18,22 @@ Schritte (jedes Mal nach Spiel-Neustart)
    falls Windows den Zugriff blockiert).
    - Es sucht automatisch fastfood2.exe und lädt pc2_train_mod.dll.
    - Erfolg: Meldung „Injected OK“.
-4. ~2 Sekunden warten. mod_status.txt muss „v2025-12-16i“ und WFSO=1 enthalten.
-   batch_log.txt nach F8 muss mit „F8 v2025-12-16i“ beginnen (sonst alte DLL).
+4. ~2 Sekunden warten. mod_status.txt muss „v2025-12-16l“ und WFSO=1 enthalten.
+   batch_log.txt nach F8 muss mit „F8 v2025-12-16l“ beginnen (sonst alte DLL).
 5. Hotkeys testen: Taste 2 (schneller), F8 (Personal), F9 (Menüpreis).
 
 Wichtig
 -------
-- Nach Beenden des Spiels: beim nächsten Start Schritt 3 wiederholen
-  (kein erneutes Injizieren in denselben Lauf möglich).
+- Nach Beenden des Spiels: beim nächsten Start Schritt 3 wiederholen.
 - Save-Backup vor dem ersten Mal anlegen.
-- Antivirus kann inject_pc2.exe melden (DLL-Injection) — nur aus vertrauenswürdiger
-  Quelle nutzen; Quellcode liegt optional auf GitHub.
+- Antivirus kann inject_pc2.exe melden (DLL-Injection).
 
 Probleme
 --------
 - „Kein fastfood2.exe“ → Spiel muss laufen.
-- „schon im Prozess“ → Spiel komplett beenden, neu starten, erneut injizieren.
-- F8/F9 ohne Wirkung → mod_status.txt lesen; ggf. Spiel neu starten + injizieren.
-- F9 UI hakt → Speisekarte der Filiale einmal öffnen, erneut F9.
+- F8/F9 ohne Wirkung → mod_status.txt lesen; Spiel neu starten + injizieren.
+- F9 im MA bei Speed>1: Preis nur im Preisfenster sichtbar (RAM ist gesetzt).
 
 Download-Updates
 ----------------
 https://github.com/Spielhecksler/pc2-train-mod/releases
-
-Support / Version
------------------
-Siehe README.txt. Log bei Fehlern: batch_log.txt im Spieleordner.

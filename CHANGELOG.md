@@ -1,5 +1,20 @@
 # Changelog — PC2 Train Mod
 
+## Release v1.0.4 (2025-12-16)
+
+- Paket: `release/PizzaConn2-MOD_v1.0.4.zip` — DLL **`v2025-12-16l`**: Speed TLS, F8/F9 auf Spielthread, F9 Preisfenster @2–4, F9 MA nur RAM bei Turbo.
+
+## 2025-12-16 (F9 Preisfenster @ Speed 2–4)
+
+- **F9** im **Preisfenster:** `CityBuildingListPage_Update` auch bei Speed **2–4** (sichtbares Toggle).
+- **F9** im **MA-Tab:** bei Speed **> 1** weiter nur RAM (kein Personal-Repaint — Crash-Schutz).
+- **`v2025-12-16l`**
+
+## 2025-12-16 (F8/F9 @ Speed 4 — kein Crash)
+
+- **F8/F9** nicht mehr im Hotkey-Thread: Queue → **`Sleep`/`WaitForSingleObject`-Hook** (Spielthread).
+- Marker **`v2025-12-16j`**; `mod_status`: `F8/F9 main-thread`.
+
 ## Release v1.0.3 (2025-12-16)
 
 - Paket: `release/PizzaConn2-MOD_v1.0.3.zip` — DLL **`v2025-12-16i`** (Speed TLS, F9 MA, F8 Branch).
